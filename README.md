@@ -2,7 +2,7 @@
 
 Explore gene dependency and co-dependency in DepMap CRISPR screens as an installable **Python library**, a scriptable **CLI** (`crispr-score-analyzer`), or an **interactive browser platform**. Locate candidate gene panels on cohort-wide ranking curves, compare cancer lineages, run cohort-scoped genome-wide co-dependency scans, and export white-paper vector figures alongside complete SHA-256 analysis provenance.
 
-[Live app](https://crispr-score-analyzer-szbl-denglab.streamlit.app/) · [Python API & CLI Guide](docs/api.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [JOSS Manuscript Draft](paper/paper.md) · [Report an issue](https://github.com/ChanghaoKan/crispr-score-analyzer/issues) · [Citation](CITATION.cff)
+[Live app](https://crispr-score-analyzer-szbl-denglab.streamlit.app/) · [Python API & CLI Guide](docs/api.md) · [Preprint](preprint/manuscript.pdf) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/ChanghaoKan/crispr-score-analyzer/issues) · [Citation](CITATION.cff)
 
 This README describes the source in this checkout. The hosted app may lag behind these changes until its deployment is updated.
 
