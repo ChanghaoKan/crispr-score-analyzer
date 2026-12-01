@@ -103,7 +103,6 @@ TRANSLATIONS = {
     'en': {
         'app_title': 'CRISPR Score Analyzer',
         'app_subtitle': 'Gene dependency analysis and visualization across cancer cell lines',
-        'language': 'Language',
         'theme': 'Theme',
         'light': 'Light',
         'dark': 'Dark',
@@ -123,8 +122,6 @@ TRANSLATIONS = {
         'tab2': 'Cancer-type comparison',
         'tab3': 'Gene-set annotation',
         'tab4': 'Co-dependency',
-        'input_method': 'Input method',
-        'input_direct': 'Direct input',
         'input_file': 'Upload gene list',
         'gene_list': 'Gene list',
         'bg_gene_set': 'Background gene set',
@@ -141,7 +138,6 @@ TRANSLATIONS = {
     'zh': {
         'app_title': 'CRISPR Score Analyzer',
         'app_subtitle': '癌症细胞系中的基因依赖分析与可视化',
-        'language': '语言',
         'theme': '主题',
         'light': '浅色',
         'dark': '深色',
@@ -161,8 +157,6 @@ TRANSLATIONS = {
         'tab2': '癌种比较',
         'tab3': '基因集标注',
         'tab4': '基因共依赖',
-        'input_method': '输入方式',
-        'input_direct': '直接输入',
         'input_file': '上传基因列表',
         'gene_list': '基因列表',
         'bg_gene_set': '背景基因集',
@@ -212,9 +206,9 @@ if st.session_state.get('theme') not in {'light', 'dark'}:
 # =============================================================================
 THEMES = {
     'light': {
+        **_plotting.PLOT_THEMES['light'],
         'bg': '#f5f5f7',
         'bg_ambient': 'radial-gradient(ellipse 88% 320px at 50% -70px, rgba(0, 113, 227, 0.065), transparent 72%)',
-        'bg_secondary': '#fbfbfd',
         'bg_card': '#ffffff',
         'bg_field': '#f5f5f7',
         'seg_track': 'rgba(118, 118, 128, 0.11)',
@@ -231,7 +225,6 @@ THEMES = {
         'glass_popover_shadow': '0 18px 46px rgba(15, 23, 42, 0.13), 0 2px 8px rgba(15, 23, 42, 0.05)',
         'glass_pending_bg': 'rgba(255, 250, 240, 0.78)',
         'glass_pending_rim': 'rgba(255, 159, 10, 0.30)',
-        'text': '#1d1d1f',
         'text_muted': '#6e6e73',
         'border': '#e5e5ea',
         'hairline': 'rgba(0, 0, 0, 0.06)',
@@ -240,23 +233,16 @@ THEMES = {
         'accent_text': '#ffffff',
         'success': '#248a3d',
         'warning': '#ff9f0a',
-        'danger': '#d70015',
         'shadow': '0 1px 2px rgba(0, 0, 0, 0.03), 0 6px 20px rgba(0, 0, 0, 0.025)',
         'shadow_pill': '0 2px 6px rgba(0, 0, 0, 0.08), 0 1px 1.5px rgba(0, 0, 0, 0.04)',
-        'plot_bg': '#ffffff',
-        'plot_text': '#1d1d1f',
-        'plot_axis': '#424245',
-        'plot_reference': 'rgba(29,29,31,0.24)',
-        'plot_grid': 'rgba(29,29,31,0.06)',
-        'plot_scatter_bg': 'rgba(110,110,115,0.22)',
         'score_low': '#2166ac',
         'score_mid': '#3c5488',
         'score_high': '#b2182b',
     },
     'dark': {
+        **_plotting.PLOT_THEMES['dark'],
         'bg': '#0f0f11',
         'bg_ambient': 'radial-gradient(ellipse 88% 360px at 50% -70px, rgba(10, 132, 255, 0.095), transparent 72%)',
-        'bg_secondary': '#151518',
         'bg_card': '#1c1c1e',
         'bg_field': '#141417',
         'seg_track': 'rgba(118, 118, 128, 0.24)',
@@ -273,7 +259,6 @@ THEMES = {
         'glass_popover_shadow': '0 22px 54px rgba(0, 0, 0, 0.66), 0 3px 10px rgba(0, 0, 0, 0.44)',
         'glass_pending_bg': 'rgba(48, 38, 18, 0.74)',
         'glass_pending_rim': 'rgba(255, 214, 10, 0.30)',
-        'text': '#f5f5f7',
         'text_muted': '#98989d',
         'border': '#2c2c2e',
         'hairline': 'rgba(255, 255, 255, 0.09)',
@@ -282,15 +267,8 @@ THEMES = {
         'accent_text': '#ffffff',
         'success': '#30d158',
         'warning': '#ffd60a',
-        'danger': '#ff453a',
         'shadow': '0 2px 10px rgba(0, 0, 0, 0.45)',
         'shadow_pill': '0 2px 8px rgba(0, 0, 0, 0.42)',
-        'plot_bg': '#1c1c1e',
-        'plot_text': '#f5f5f7',
-        'plot_axis': '#aeaeb2',
-        'plot_reference': 'rgba(245,245,247,0.24)',
-        'plot_grid': 'rgba(255,255,255,0.07)',
-        'plot_scatter_bg': 'rgba(174,174,178,0.34)',
         'score_low': '#67a9cf',
         'score_mid': '#92c5de',
         'score_high': '#e06b64',
@@ -906,9 +884,6 @@ def create_lineage_boxplot(lineage_data, genes, sort_mode='median', show_points=
 
 
 # =============================================================================
-# 图片导出（始终白底，方便论文用）
-# =============================================================================
-# =============================================================================
 # Citation 渲染
 # =============================================================================
 def build_citations():
@@ -1345,11 +1320,6 @@ def render_draft_feedback(text, file, draft, result, title=None):
     if not parsed["genes"] and not parsed["duplicates"]:
         return
     show_matches(parsed, matched, missing, title, resolved)
-
-
-def _preference_scale():
-    theme_name, _ = _active_plot_state()
-    return _plotting.preference_colorscale(theme=theme_name)
 
 
 def create_preference_plot(table, highlight_lineages=None, top_k=None):

@@ -5,11 +5,10 @@ Run from the repository root:
     python preprint/generate_figures.py
 
 Generates Figure 1 (vector software architecture and analytical workflow
-schematic, exported to Figure1.svg, vector Figure1.pdf, and 300-DPI
-Figure1.png when headless Chrome/Chromium is available) and regenerates all
-quantitative panels for Figure 2 and Figure 3 directly from
-data/depmap_chronos.npz using the public analysis and plotting routines from
-``crispr_score_analyzer``.
+schematic, exported to Figure1.svg and 300-DPI Figure1.png when headless
+Chrome/Chromium is available) and regenerates all quantitative panels for
+Figure 2 and Figure 3 directly from data/depmap_chronos.npz using the public
+analysis and plotting routines from ``crispr_score_analyzer``.
 """
 
 from __future__ import annotations
@@ -120,7 +119,7 @@ def compose_2x2(
     print(f"Composed {out_path.name} ({canvas.size[0]}x{canvas.size[1]} px, {out_path.stat().st_size // 1024} KB)")
 
 
-def build_architecture_figure1(svg_path: Path, png_path: Path, pdf_path: Path) -> None:
+def build_architecture_figure1(svg_path: Path, png_path: Path) -> None:
     """Generate Figure 1: print-legible eLife-style vector architecture schematic (980x440)."""
     svg = """<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="980" height="440" viewBox="0 0 980 440">
@@ -302,26 +301,10 @@ def build_architecture_figure1(svg_path: Path, png_path: Path, pdf_path: Path) -
             im.save(png_path, format="PNG", dpi=(300, 300), optimize=True)
             raw_png.unlink(missing_ok=True)
             print(f"Rendered {png_path.name} ({im.size[0]}x{im.size[1]} px, {png_path.stat().st_size // 1024} KB)")
-
-            subprocess.run(
-                [
-                    chrome,
-                    "--headless=new",
-                    "--no-sandbox",
-                    "--disable-gpu",
-                    "--print-to-pdf-no-header",
-                    f"--print-to-pdf={pdf_path}",
-                    html_path.as_uri(),
-                ],
-                check=True,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            print(f"Rendered vector {pdf_path.name} ({pdf_path.stat().st_size // 1024} KB)")
         finally:
             html_path.unlink(missing_ok=True)
     else:
-        print(f"Chrome not found; kept vector {svg_path.name} without PNG/PDF export.")
+        print(f"Chrome not found; kept vector {svg_path.name} without PNG export.")
 
 
 def annotate_partial_n(scan_df: pd.DataFrame, cohort_n: int) -> pd.DataFrame:
@@ -396,7 +379,7 @@ def main() -> None:
     # ------------------------------------------------------------------
     # Figure 1: Vector software architecture and analytical workflow
     # ------------------------------------------------------------------
-    build_architecture_figure1(OUT / "Figure1.svg", OUT / "Figure1.png", OUT / "Figure1.pdf")
+    build_architecture_figure1(OUT / "Figure1.svg", OUT / "Figure1.png")
 
     df = read_builtin_matrix(ROOT / "data" / "depmap_chronos.npz")
     rankings, _ = analyze_dataset(df)

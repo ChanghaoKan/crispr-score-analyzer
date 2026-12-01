@@ -3,6 +3,7 @@
 
 Run from the repository root:
     python preprint/reproduce_stats.py
+    python preprint/reproduce_stats.py --skip-benchmarks
 
 Uses only NumPy, pandas, and the Python standard library (no SciPy) together with
 the exact analysis functions from ``crispr_score_analyzer`` on
@@ -11,6 +12,7 @@ the exact analysis functions from ``crispr_score_analyzer`` on
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import statistics
@@ -124,7 +126,15 @@ def _fmt_p(value: float) -> str:
     return f"{value:10.4f}"
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--skip-benchmarks",
+        action="store_true",
+        help="Skip the 3-replicate wall-clock runtime benchmarks for faster numerical verification.",
+    )
+    args = parser.parse_args(argv)
+
     matrix_path = ROOT / "data" / "depmap_chronos.npz"
     prov_path = ROOT / "data" / "depmap_chronos.provenance.json"
     prov = json.loads(prov_path.read_text(encoding="utf-8"))
@@ -191,17 +201,20 @@ def main() -> None:
 
     skin_df = df[df["lineage"] == "Skin"]
     skin_ranks, _ = analyze_dataset(skin_df)
-    t_load = _median_runtime(lambda: read_builtin_matrix(matrix_path))
-    t_rank = _median_runtime(lambda: analyze_dataset(df))
-    t_pan_p = _median_runtime(lambda: genomewide_codependency(df, "MDM2", rankings, method="pearson"))
-    t_pan_s = _median_runtime(lambda: genomewide_codependency(df, "MDM2", rankings, method="spearman"))
-    t_skin_p = _median_runtime(lambda: genomewide_codependency(skin_df, "BRAF", skin_ranks, method="pearson"))
-    t_skin_s = _median_runtime(lambda: genomewide_codependency(skin_df, "BRAF", skin_ranks, method="spearman"))
-    print(
-        f"Median wall-clock (3 reps): load={t_load:.2f}s | rank={t_rank:.2f}s | "
-        f"pan-Pearson={t_pan_p:.2f}s | pan-Spearman={t_pan_s:.2f}s | "
-        f"Skin-Pearson={t_skin_p:.2f}s | Skin-Spearman={t_skin_s:.2f}s"
-    )
+    if args.skip_benchmarks:
+        print("Wall-clock benchmarks   : skipped (--skip-benchmarks)")
+    else:
+        t_load = _median_runtime(lambda: read_builtin_matrix(matrix_path))
+        t_rank = _median_runtime(lambda: analyze_dataset(df))
+        t_pan_p = _median_runtime(lambda: genomewide_codependency(df, "MDM2", rankings, method="pearson"))
+        t_pan_s = _median_runtime(lambda: genomewide_codependency(df, "MDM2", rankings, method="spearman"))
+        t_skin_p = _median_runtime(lambda: genomewide_codependency(skin_df, "BRAF", skin_ranks, method="pearson"))
+        t_skin_s = _median_runtime(lambda: genomewide_codependency(skin_df, "BRAF", skin_ranks, method="spearman"))
+        print(
+            f"Median wall-clock (3 reps): load={t_load:.2f}s | rank={t_rank:.2f}s | "
+            f"pan-Pearson={t_pan_p:.2f}s | pan-Spearman={t_pan_s:.2f}s | "
+            f"Skin-Pearson={t_skin_p:.2f}s | Skin-Spearman={t_skin_s:.2f}s"
+        )
 
     print("\n=== 3. Pan-Cancer Benchmark Rankings (Section 2.3 / Fig. 2A-B) ===")
     for gene in ["MYC", "PTEN", "KRAS", "SOX10", "BRAF", "ESR1", "TP53", "PLK1", "AURKA", "CDK1", "CCNE1"]:

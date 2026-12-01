@@ -83,13 +83,22 @@ class Upload(io.BytesIO):
 
 
 class AppSubmissionTests(unittest.TestCase):
-    def setUp(self):
+    @classmethod
+    def setUpClass(cls):
+        cls._class_tempdir = tempfile.TemporaryDirectory()
+        cls._class_matrix_path = Path(cls._class_tempdir.name) / "matrix.npz"
+        write_builtin_matrix(cls._class_matrix_path)
+
+    @classmethod
+    def tearDownClass(cls):
         st.cache_data.clear()
         st.cache_resource.clear()
-        self.tempdir = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tempdir.cleanup)
-        self.matrix_path = Path(self.tempdir.name) / "matrix.npz"
-        write_builtin_matrix(self.matrix_path)
+        cls._class_tempdir.cleanup()
+
+    def setUp(self):
+        st.cache_data.clear()
+        self.tempdir = self._class_tempdir
+        self.matrix_path = self._class_matrix_path
         os.environ["CRISPR_BUILTIN_MATRIX"] = str(self.matrix_path)
         self.addCleanup(lambda: os.environ.pop("CRISPR_BUILTIN_MATRIX", None))
         self.current_upload = None
@@ -108,7 +117,6 @@ class AppSubmissionTests(unittest.TestCase):
 
     def tearDown(self):
         st.cache_data.clear()
-        st.cache_resource.clear()
 
     def assert_healthy(self):
         self.assertEqual(len(self.app.exception), 0, [e.message for e in self.app.exception])

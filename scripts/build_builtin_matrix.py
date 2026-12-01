@@ -22,7 +22,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from analysis_core import GENE_COLUMN_PATTERN, builtin_provenance_path, file_sha256
+from crispr_score_analyzer.analysis_core import GENE_COLUMN_PATTERN, builtin_provenance_path, file_sha256
 
 
 def checksums(path: Path) -> dict:
@@ -50,13 +50,14 @@ def build(effect_csv: Path, model_csv: Path, out: Path, release: str) -> dict:
         raise SystemExit("CRISPRGeneEffect.csv has duplicate ModelID rows")
     if effect.columns.duplicated().any():
         raise SystemExit("CRISPRGeneEffect.csv has duplicate gene columns")
-    sample = effect.iloc[:, : min(100, effect.shape[1])].to_numpy(dtype=np.float64)
-    scores = effect.to_numpy(dtype=np.float32)
-    reconstruction = scores[:, : sample.shape[1]].astype(np.float64)
-    difference = np.abs(sample - reconstruction)
-    comparable = np.isfinite(sample) & np.isfinite(reconstruction)
-    difference[~comparable] = 0
-    max_abs_error = float(difference.max()) if difference.size else 0.0
+    scores_f64 = effect.to_numpy(dtype=np.float64)
+    scores = scores_f64.astype(np.float32)
+    comparable = np.isfinite(scores_f64) & np.isfinite(scores)
+    max_abs_error = (
+        float(np.max(np.abs(scores_f64[comparable] - scores[comparable].astype(np.float64))))
+        if comparable.any()
+        else 0.0
+    )
     genes = [str(column).strip() for column in effect.columns]
     unmatched = [gene for gene in genes if GENE_COLUMN_PATTERN.fullmatch(gene) is None]
     if unmatched:
@@ -99,7 +100,7 @@ def build(effect_csv: Path, model_csv: Path, out: Path, release: str) -> dict:
         "n_models": int(scores.shape[0]),
         "n_genes": int(scores.shape[1]),
         "score_dtype": "float32",
-        "float32_max_abs_error_first_100_genes": max_abs_error,
+        "float32_max_abs_error": max_abs_error,
         "lineage_column": "OncotreeLineage",
         "disease_column": disease_col,
         "name_column": "CellLineName" if "CellLineName" in model.columns else "ModelID",
@@ -124,7 +125,7 @@ def main():
         "matrix_bytes": args.out.stat().st_size,
         "matrix_sha256": provenance["matrix_sha256"],
         "source_md5": provenance["files"]["CRISPRGeneEffect.csv"]["md5"],
-        "float32_max_abs_error_first_100_genes": provenance["float32_max_abs_error_first_100_genes"],
+        "float32_max_abs_error": provenance["float32_max_abs_error"],
     }, indent=2))
 
 

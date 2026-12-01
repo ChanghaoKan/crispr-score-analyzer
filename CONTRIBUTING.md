@@ -51,7 +51,7 @@ The repository separates reusable scientific computation from interactive UI sta
 
 - `crispr_score_analyzer/analysis_core.py`: CSV/NPZ loaders, strict schema validation, HGNC alias resolution, gene ranking, lineage preference, correlation matrix, and provenance ZIP bundling.
 - `crispr_score_analyzer/codependency.py`: Chunked `float64` pairwise-complete Pearson/Spearman genome-wide co-dependency scanning and cell-line scatter builders.
-- `crispr_score_analyzer/plotting.py`: Streamlit-free Plotly builders using colorblind-safe Nature Publishing Group (NPG) and 7-stop ColorBrewer `RdBu` palettes.
+- `crispr_score_analyzer/plotting.py`: Streamlit-free Plotly builders using Nature Publishing Group (NPG) categorical hues and a colorblind-safe 7-stop ColorBrewer `RdBu` diverging palette.
 - `crispr_score_analyzer/figure_export.py`: Deterministic white-paper PDF/SVG/300-DPI PNG figure export and fingerprinting.
 - `crispr_score_analyzer/cli.py`: Reproducible command-line entrypoint (`crispr-score-analyzer`).
 - `app.py`: Streamlit interactive web frontend (kept thin so scientific routines remain importable without Streamlit).

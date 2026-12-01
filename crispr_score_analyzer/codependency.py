@@ -19,8 +19,15 @@ from .analysis_core import (
     match_genes,
 )
 
-FONT_FAMILY = "-apple-system, BlinkMacSystemFont, Inter, Helvetica Neue, Arial, sans-serif"
-ESSENTIALITY_THRESHOLD = -0.5
+from .plotting import (
+    ESSENTIALITY_THRESHOLD,
+    FONT_FAMILY,
+    _is_dark_theme,
+    _ui,
+    apply_theme_to_fig,
+    get_plot_theme,
+    preference_colorscale,
+)
 
 SCAN_COLUMNS = ["gene", "correlation", "n_shared", "mean_score", "rank", "percentile"]
 SCATTER_COLUMNS = ["cell_line", "cell_line_name", "lineage", "score_x", "score_y"]
@@ -30,21 +37,6 @@ LINEAGE_PALETTE = [
     "#3C5488", "#E64B35", "#00A087", "#4DBBD5", "#F39B7F", "#8491B4",
     "#91D1C2", "#7E6148", "#B09C85", "#DC0000", "#5C8AB5", "#D4A359",
 ]
-
-
-def _default_theme():
-    return {
-        "plot_bg": "#ffffff",
-        "plot_text": "#1d1d1f",
-        "plot_axis": "#424245",
-        "plot_reference": "rgba(29,29,31,0.24)",
-        "plot_grid": "rgba(29,29,31,0.06)",
-        "accent": "#3C5488",
-    }
-
-
-def _ui(lang: str, en: str, zh: str) -> str:
-    return zh if lang == "zh" else en
 
 
 def _pair_correlation(x: np.ndarray, y: np.ndarray, method: str = "pearson") -> float:
@@ -302,44 +294,19 @@ def gene_pair_scatter_frame(
     return frame[SCATTER_COLUMNS], stats
 
 
-def _apply_theme(fig: go.Figure, th: dict) -> go.Figure:
-    fig.update_layout(
-        plot_bgcolor=th["plot_bg"],
-        paper_bgcolor=th["plot_bg"],
-        font=dict(family=FONT_FAMILY, size=13, color=th["plot_text"]),
-        hoverlabel=dict(font=dict(family=FONT_FAMILY, size=13)),
-        legend_font_color=th["plot_text"],
-        title_font_color=th["plot_text"],
-    )
-    fig.update_xaxes(
-        linecolor=th["plot_axis"], linewidth=1.1,
-        ticks="outside", ticklen=4, tickwidth=1, tickcolor=th["plot_axis"],
-        tickfont=dict(size=12, color=th["plot_text"]),
-        title_font=dict(size=13, color=th["plot_text"]),
-    )
-    fig.update_yaxes(
-        linecolor=th["plot_axis"], linewidth=1.1,
-        ticks="outside", ticklen=4, tickwidth=1, tickcolor=th["plot_axis"],
-        tickfont=dict(size=12, color=th["plot_text"]),
-        title_font=dict(size=13, color=th["plot_text"]),
-    )
-    fig.update_annotations(font_color=th["plot_text"])
-    return fig
-
-
 def create_codependency_scan_plot(
     scan_df: pd.DataFrame,
     query_gene: str,
     method: str = "pearson",
     top_n: int = 12,
-    th: dict | None = None,
+    th: dict | str | None = None,
     lang: str = "en",
 ) -> go.Figure | None:
     """Diverging horizontal lollipop of top positive and negative co-dependencies."""
     if scan_df.empty:
         return None
-    th = th or _default_theme()
-    is_dark = th["plot_bg"] != "#ffffff"
+    th = get_plot_theme(th or "light")
+    is_dark = _is_dark_theme(th)
     pos = scan_df[scan_df["correlation"] > 0].head(top_n)
     neg = scan_df[scan_df["correlation"] < 0].tail(top_n)
     shown = pd.concat([neg, pos], ignore_index=True).drop_duplicates(subset=["gene"])
@@ -352,19 +319,7 @@ def create_codependency_scan_plot(
     # CNS correlation convention: negative = deep steel blue, positive = deep crimson (ColorBrewer RdBu)
     pos_col = "#E06B64" if is_dark else "#B2182B"
     neg_col = "#67A9CF" if is_dark else "#2166AC"
-    rd_bu_scale = (
-        [
-            [0.0, "#4393C3"], [0.22, "#67A9CF"], [0.38, "#3B5970"],
-            [0.5, "#24262B"],
-            [0.62, "#6E3F3B"], [0.78, "#D6604D"], [1.0, "#E05A5A"],
-        ]
-        if is_dark else
-        [
-            [0.0, "#2166AC"], [0.17, "#4393C3"], [0.33, "#92C5DE"],
-            [0.5, "#F7F7F7"],
-            [0.67, "#F4A582"], [0.83, "#D6604D"], [1.0, "#B2182B"],
-        ]
-    )
+    rd_bu_scale = preference_colorscale(th)
     metric_label = "Pearson r" if method == "pearson" else "Spearman ρ"
 
     stems = {pos_col: ([], []), neg_col: ([], [])}
@@ -429,7 +384,7 @@ def create_codependency_scan_plot(
         margin=dict(l=24, r=38, t=50, b=58),
         showlegend=False,
     )
-    themed = _apply_theme(fig, th)
+    themed = apply_theme_to_fig(fig, th)
     themed.update_yaxes(showline=False, ticks="")
     return themed
 
@@ -439,13 +394,13 @@ def create_gene_pair_scatter(
     stats: dict,
     gene_x: str,
     gene_y: str,
-    th: dict | None = None,
+    th: dict | str | None = None,
     lang: str = "en",
 ) -> go.Figure | None:
     """Cell-line scatter plot comparing two genes, colored by cancer lineage."""
     if scatter_df.empty:
         return None
-    th = th or _default_theme()
+    th = get_plot_theme(th or "light")
     fig = go.Figure()
     counts = scatter_df["lineage"].value_counts()
     top_lineages = counts.head(10).index.tolist()
@@ -514,4 +469,4 @@ def create_gene_pair_scatter(
         width=780, height=520,
         margin=dict(l=64, r=24, t=48, b=56),
     )
-    return _apply_theme(fig, th)
+    return apply_theme_to_fig(fig, th)
