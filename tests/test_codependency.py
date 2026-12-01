@@ -116,6 +116,23 @@ class GenomewideCodependencyTests(unittest.TestCase):
         self.assertGreater(float(skin_scan.iloc[0]["correlation"]), 0.99)
         self.assertLess(float(lung_scan.iloc[0]["correlation"]), -0.99)
 
+    def test_small_cohort_default_min_shared_retains_incomplete_partner(self):
+        vals = np.linspace(-1.8, 0.2, 9)
+        partner = vals * 0.9
+        partner[0] = np.nan  # 8/9 shared observations in a 9-line cohort
+        df = pd.DataFrame({
+            "ModelID": [f"ACH-{i:06d}" for i in range(1, 10)],
+            "lineage": ["Ampulla"] * 9,
+            "GENE_A (1)": vals,
+            "GENE_B (2)": partner,
+        })
+        ranks, _ = analyze_dataset(df)
+        scan = genomewide_codependency(df, "GENE_A", ranks, method="pearson")
+        self.assertEqual(len(scan), 1)
+        self.assertEqual(scan.iloc[0]["gene"], "GENE_B")
+        self.assertEqual(int(scan.iloc[0]["n_shared"]), 8)
+        self.assertGreater(float(scan.iloc[0]["correlation"]), 0.999)
+
 
 class GenePairScatterAndPlotTests(unittest.TestCase):
     def test_scatter_frame_and_stats(self):

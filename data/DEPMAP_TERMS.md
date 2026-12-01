@@ -2,7 +2,7 @@
 
 ## Scope and License Distinction
 
-- **Application source code** in this repository (`CRISPR Score Analyzer`) is licensed under the **MIT License** (see `LICENSE`).
+- **Application source code** in this repository (`CRISPR Score Analyzer`) is licensed under the **MIT License** (see `License`).
 - **The bundled matrix** (`data/depmap_chronos.npz`) is derived from **DepMap Public 26Q3** (`CRISPRGeneEffect.csv` and `Model.csv`, released October 5, 2026; release notes: https://forum.depmap.org/t/announcing-the-26q3-release/4692; portal: https://depmap.org/portal/data_page/). It is **not** covered by the MIT License and is excluded from MIT release source archives (GitHub Release source packages and Zenodo deposits) via `.gitattributes`.
 - Because `data/depmap_chronos.npz` is hosted in this GitHub repository and served in the hosted web instance (`https://crispr-score-analyzer-szbl-denglab.streamlit.app/`), the **Broad Institute DepMap Terms and Conditions** govern all access to and use of the bundled DepMap data (non-commercial research use only; commercial use requires a separate license from the Broad Institute or its contributors). In compliance with DepMap's **Continuity of Terms of Use** clause, the DepMap Terms and Conditions retrieved from https://depmap.org/ (2026-11-23) are reposted in full below.
 

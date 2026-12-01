@@ -60,7 +60,7 @@ def _pair_correlation(x: np.ndarray, y: np.ndarray, method: str = "pearson") -> 
         yv = pd.Series(yv).rank(method="average").to_numpy(dtype=np.float64)
     dx = xv - xv.mean()
     dy = yv - yv.mean()
-    denom = float(np.sqrt(np.dot(dx, dx) * np.dot(dy, dy)))
+    denom = float(np.sqrt(np.dot(dx, dx)) * np.sqrt(np.dot(dy, dy)))
     if denom <= 0.0:
         return float("nan")
     return float(np.clip(np.dot(dx, dy) / denom, -1.0, 1.0))
@@ -83,7 +83,7 @@ def _pearson_chunk(x: np.ndarray, valid_x: np.ndarray, values_sub: np.ndarray, m
         if dx_ss > 0 and nonconst.any():
             dy = y_c - y_c.mean(axis=0, keepdims=True)
             cov = dx @ dy
-            denom = np.sqrt(dx_ss * np.einsum("ij,ij->j", dy, dy))
+            denom = np.sqrt(dx_ss) * np.sqrt(np.einsum("ij,ij->j", dy, dy))
             r_c = np.full(y_c.shape[1], np.nan, dtype=np.float64)
             valid_denom = nonconst & (denom > 0)
             np.divide(cov, denom, out=r_c, where=valid_denom)
@@ -107,7 +107,7 @@ def _pearson_chunk(x: np.ndarray, valid_x: np.ndarray, values_sub: np.ndarray, m
         dx = np.where(m_i, x_v[:, None] - mx[None, :], 0.0)
         dy = np.where(m_i, y_i - my[None, :], 0.0)
         cov = (dx * dy).sum(axis=0)
-        denom = np.sqrt((dx * dx).sum(axis=0) * (dy * dy).sum(axis=0))
+        denom = np.sqrt((dx * dx).sum(axis=0)) * np.sqrt((dy * dy).sum(axis=0))
         r_i = np.full(y_i.shape[1], np.nan, dtype=np.float64)
         valid_denom = nonconst & (denom > 0)
         np.divide(cov, denom, out=r_i, where=valid_denom)
@@ -131,7 +131,7 @@ def _spearman_chunk(x_valid: np.ndarray, x_ranks: np.ndarray, values_sub: np.nda
         dx_ss = float(np.dot(dx, dx))
         if dx_ss > 0 and nonconst.any():
             dy = y_ranks - y_ranks.mean(axis=0, keepdims=True)
-            denom = np.sqrt(dx_ss * np.einsum("ij,ij->j", dy, dy))
+            denom = np.sqrt(dx_ss) * np.sqrt(np.einsum("ij,ij->j", dy, dy))
             cov = dx @ dy
             r_complete = np.full(y_ranks.shape[1], np.nan, dtype=np.float64)
             valid_denom = nonconst & (denom > 0)
@@ -172,7 +172,7 @@ def genomewide_codependency(
     valid_x = np.isfinite(x)
     n_valid_x = int(valid_x.sum())
     if min_shared is None:
-        min_shared = min(10, max(3, n_valid_x))
+        min_shared = 10 if n_valid_x >= 10 else 3
     if n_valid_x < min_shared:
         return pd.DataFrame(columns=SCAN_COLUMNS)
 

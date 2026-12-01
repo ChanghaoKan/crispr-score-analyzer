@@ -1,9 +1,10 @@
 """Streamlit-free CNS/publication Plotly builders for CRISPR Score Analyzer.
 
 Provides deterministic, theme-aware (neutral light and charcoal dark) Plotly
-figures using colorblind-safe Nature Publishing Group (NPG) categorical hues
-and a 7-stop ColorBrewer RdBu diverging scale. All figures can be used directly
-from Python scripts, Jupyter notebooks, the CLI, or the Streamlit web interface.
+figures using Nature Publishing Group (NPG) categorical hues and a
+colorblind-safe 7-stop ColorBrewer RdBu diverging scale. All figures can be
+used directly from Python scripts, Jupyter notebooks, the CLI, or the Streamlit
+web interface.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ PREFERENCE_MIN_N = 5
 PREFERENCE_MAX_LOLLIPOP_GENES = 6
 
 PLOT_COLORS = {
-    # Colorblind-safe Nature Publishing Group (NPG) / CNS publication palette
+    # Nature Publishing Group (NPG) / CNS publication palette
     "essential": "#E64B35",
     "nonessential": "#00A087",
     "interest": "#3C5488",
@@ -695,7 +696,28 @@ def create_preference_heatmap(
         shown.pivot(index="lineage", columns="gene", values="dependent_fraction").reindex(index=lineage_order, columns=genes) * 100.0
         if "dependent_fraction" in shown.columns else None
     )
-    if dep_p is not None:
+    med_p = (
+        shown.pivot(index="lineage", columns="gene", values="median_difference").reindex(index=lineage_order, columns=genes)
+        if "median_difference" in shown.columns else None
+    )
+    if dep_p is not None and med_p is not None:
+        customdata = np.stack(
+            (mean_p.to_numpy(dtype=float), panel_p.to_numpy(dtype=float),
+             n_p.to_numpy(dtype=float), dep_p.to_numpy(dtype=float),
+             med_p.to_numpy(dtype=float)),
+            axis=-1,
+        )
+        hover = (
+            "<b>%{y}</b> · %{x}<br>"
+            + _ui(lang, "Mean difference", "均值差") + ": %{z:+.3f}<br>"
+            + _ui(lang, "Median difference", "中位数差") + ": %{customdata[4]:+.3f}<br>"
+            + _ui(lang, "Cancer-type mean", "该癌种均值") + ": %{customdata[0]:.3f}<br>"
+            + _ui(lang, "All-lineage mean", "全队列均值") + ": %{customdata[1]:.3f}<br>"
+            + _ui(lang, f"Cell lines < {ESSENTIALITY_THRESHOLD}", f"分数 < {ESSENTIALITY_THRESHOLD} 占比")
+            + ": %{customdata[3]:.1f}%<br>"
+            + _ui(lang, "Valid cell lines", "有效细胞系数") + ": %{customdata[2]:.0f}<extra></extra>"
+        )
+    elif dep_p is not None:
         customdata = np.stack(
             (mean_p.to_numpy(dtype=float), panel_p.to_numpy(dtype=float),
              n_p.to_numpy(dtype=float), dep_p.to_numpy(dtype=float)),

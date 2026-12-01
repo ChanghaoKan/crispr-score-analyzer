@@ -584,12 +584,23 @@ def top_cell_lines(frame: pd.DataFrame, genes: Iterable[str] | None = None, top_
     return pd.concat(parts, ignore_index=True)[TOP_CELL_LINE_COLUMNS]
 
 
-def gene_correlation_matrix(df: pd.DataFrame, genes: Iterable[str], rankings: pd.DataFrame,
-                            method: str = "pearson") -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Compute pairwise gene co-dependency correlation and shared valid sample counts."""
+def gene_correlation_matrix(
+    df: pd.DataFrame,
+    genes: Iterable[str],
+    rankings: pd.DataFrame,
+    method: str = "pearson",
+    min_shared: int | None = 3,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Compute pairwise gene co-dependency correlation and shared valid sample counts.
+
+    Off-diagonal pairs with fewer than ``min_shared`` shared finite observations
+    (default 3; pass ``None`` or ``2`` to relax) are masked to ``NaN``.
+    """
     method = str(method).lower()
     if method not in {"pearson", "spearman"}:
         raise ValueError("Correlation method must be 'pearson' or 'spearman'")
+    if min_shared is not None and min_shared < 2:
+        raise ValueError("min_shared must be at least 2 when specified")
     matched, _ = match_genes(rankings, genes)
     if len(matched) < 2:
         empty = pd.DataFrame(index=matched, columns=matched, dtype=float)
@@ -600,9 +611,13 @@ def gene_correlation_matrix(df: pd.DataFrame, genes: Iterable[str], rankings: pd
         numeric, _ = _numeric_values(df[lookup[gene.upper()]])
         cols[gene] = numeric.to_numpy(dtype=float)
     matrix = pd.DataFrame(cols)
-    corr = matrix.corr(method=method)
     finite_mask = matrix.notna().to_numpy(dtype=int)
     pair_counts = pd.DataFrame(finite_mask.T @ finite_mask, index=matched, columns=matched, dtype=int)
+    corr = matrix.corr(method=method)
+    if min_shared is not None:
+        too_few = pair_counts.to_numpy() < int(min_shared)
+        np.fill_diagonal(too_few, False)
+        corr = corr.mask(pd.DataFrame(too_few, index=matched, columns=matched))
     return corr, pair_counts
 
 

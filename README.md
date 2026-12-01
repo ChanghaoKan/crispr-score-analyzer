@@ -227,9 +227,9 @@ GitHub Actions installs the package, runs CLI smoke checks, and executes the ful
 
 ## Citation
 
-Cite **CRISPR Score Analyzer 1.2.0**, deposited 2026-11-23: [10.5281/zenodo.24458535](https://doi.org/10.5281/zenodo.24458535) ([GitHub release `v1.2.0`](https://github.com/ChanghaoKan/crispr-score-analyzer/releases/tag/v1.2.0); [preprint manuscript](preprint/manuscript.pdf)). The concept DOI [10.5281/zenodo.19607602](https://doi.org/10.5281/zenodo.19607602) resolves to version 1.2.0. The Zenodo source archive and the code in this repository are both MIT, and `.gitattributes` excludes the bundled DepMap matrix from release source archives. Record DepMap Public 26Q3 with an analysis from the current app.
+Cite **CRISPR Score Analyzer 1.3.0** ([GitHub release `v1.3.0`](https://github.com/ChanghaoKan/crispr-score-analyzer/releases/tag/v1.3.0); [preprint manuscript](preprint/manuscript.pdf)) via its Zenodo concept DOI [10.5281/zenodo.19607602](https://doi.org/10.5281/zenodo.19607602), which resolves to the latest release. The Zenodo source archive and the code in this repository are both MIT, and `.gitattributes` excludes the bundled DepMap matrix from release source archives. Record DepMap Public 26Q3 with an analysis from the current app.
 
-Earlier archived versions remain addressable: version 1.1.0 (2026-11-21, MIT) at [10.5281/zenodo.24424595](https://doi.org/10.5281/zenodo.24424595), and version 1.0.0 (2026-04-16, CC-BY-4.0) at [10.5281/zenodo.19607603](https://doi.org/10.5281/zenodo.19607603).
+Earlier archived versions remain addressable: version 1.2.0 (2026-11-23, MIT) at [10.5281/zenodo.24458535](https://doi.org/10.5281/zenodo.24458535), version 1.1.0 (2026-11-21, MIT) at [10.5281/zenodo.24424595](https://doi.org/10.5281/zenodo.24424595), and version 1.0.0 (2026-04-16, CC-BY-4.0) at [10.5281/zenodo.19607603](https://doi.org/10.5281/zenodo.19607603).
 
 Also cite the underlying DepMap release and relevant methodology. The bundled matrix is derived from **DepMap Public 26Q3** (released October 5, 2026; [26Q3 release notes](https://forum.depmap.org/t/announcing-the-26q3-release/4692); [DepMap Data Portal](https://depmap.org/portal/data_page/)). The repository records these foundational references:
 

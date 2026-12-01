@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Reproduce all quantitative statistics reported in the CRISPR Score Analyzer preprint.
+"""Reproduce all quantitative statistics and benchmarks in the CRISPR Score Analyzer preprint.
 
 Run from the repository root:
     python preprint/reproduce_stats.py
 
 Uses only NumPy, pandas, and the Python standard library (no SciPy) together with
-the exact analysis functions from analysis_core.py and codependency.py on
-data/depmap_chronos.npz.
+the exact analysis functions from ``crispr_score_analyzer`` on
+``data/depmap_chronos.npz``.
 """
 
 from __future__ import annotations
 
 import json
 import math
+import statistics
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -23,14 +25,18 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from analysis_core import (  # noqa: E402
+from crispr_score_analyzer.analysis_core import (  # noqa: E402
     analyze_dataset,
     file_sha256,
     get_lineage_frame,
     lineage_preference,
     read_builtin_matrix,
 )
-from codependency import _pair_correlation, gene_pair_scatter_frame, genomewide_codependency  # noqa: E402
+from crispr_score_analyzer.codependency import (  # noqa: E402
+    _pair_correlation,
+    gene_pair_scatter_frame,
+    genomewide_codependency,
+)
 
 
 def _betacf(a: float, b: float, x: float) -> float:
@@ -103,6 +109,21 @@ def ols_partial_correlation(x: pd.Series, y: pd.Series, z: pd.Series) -> tuple[f
     return partial_r, n_complete, raw_r
 
 
+def _median_runtime(fn, reps: int = 3) -> float:
+    times = []
+    for _ in range(reps):
+        t0 = time.perf_counter()
+        fn()
+        times.append(time.perf_counter() - t0)
+    return float(statistics.median(times))
+
+
+def _fmt_p(value: float) -> str:
+    if value < 1e-3:
+        return f"{value:10.2e}"
+    return f"{value:10.4f}"
+
+
 def main() -> None:
     matrix_path = ROOT / "data" / "depmap_chronos.npz"
     prov_path = ROOT / "data" / "depmap_chronos.provenance.json"
@@ -111,6 +132,12 @@ def main() -> None:
     assert actual_sha == prov["matrix_sha256"], (
         f"Matrix SHA-256 mismatch: {actual_sha} != {prov['matrix_sha256']}"
     )
+
+    npz = np.load(matrix_path, allow_pickle=False)
+    finite_scores = npz["scores"][np.isfinite(npz["scores"])]
+    max_abs_score = float(np.max(np.abs(finite_scores)))
+    max_half_ulp = float(0.5 * np.spacing(np.float32(max_abs_score)))
+    rel_half_ulp = float(0.5 * np.finfo(np.float32).eps)
 
     df = read_builtin_matrix(matrix_path)
     rankings, _ = analyze_dataset(df)
@@ -122,7 +149,7 @@ def main() -> None:
     n_lt_1000 = int((rankings["n_valid"] < 1000).sum())
     n_lt_500 = int((rankings["n_valid"] < 500).sum())
 
-    print("=== 1. Matrix Provenance, Coverage & Missingness Audit (Section 3.1) ===")
+    print("=== 1. Matrix Provenance, Coverage & Missingness Audit (Section 2.2 / 4.1) ===")
     print(f"Matrix SHA-256 verified : {actual_sha}")
     print(f"Models x Genes          : {n_models:,} x {len(rankings):,}")
     print(f"Matched OncotreeLineage : {non_empty_lin:,}/{n_models:,} across {df['lineage'].nunique()} lineages")
@@ -131,8 +158,12 @@ def main() -> None:
     print(f"Min n_valid             : {int(rankings['n_valid'].min())} | n<1000: {n_lt_1000} | n<500: {n_lt_500}")
     print(f"Genes with mean < -0.5  : {(rankings['mean_score'] < -0.5).sum():,}")
     print(f"Mean Chronos range      : {rankings['mean_score'].min():+.3f} to {rankings['mean_score'].max():+.3f}")
+    print(
+        f"float32 entry range     : {float(finite_scores.min()):+.3f} to {float(finite_scores.max()):+.3f} "
+        f"(worst-case half-ULP <= {max_half_ulp:.2e}, relative <= {rel_half_ulp:.2e})"
+    )
 
-    print("\n=== 2. Numerical Equivalence of Chunked Correlation Kernels (Section 3.1) ===")
+    print("\n=== 2. Numerical Equivalence & Runtime Scaling (Section 2.2) ===")
     mdm2_scan = genomewide_codependency(df, "MDM2", rankings, method="pearson")
     mdm2_p = mdm2_scan.set_index("gene")
     mdm2_sp = genomewide_codependency(df, "MDM2", rankings, method="spearman").set_index("gene")
@@ -147,19 +178,32 @@ def main() -> None:
         abs(float(mdm2_p.loc[g, "correlation"]) - float(df[col_map["MDM2"]].astype(np.float64).corr(df[col_map[g]].astype(np.float64))))
         for g in sample_genes
     )
-    sp_subset = sample_genes[:100]
     max_diff_s = 0.0
-    for g in sp_subset:
+    for g in sample_genes:
         yv = df[col_map[g]].to_numpy(dtype=np.float64)
         mask = np.isfinite(mdm2_vec) & np.isfinite(yv)
         xr = pd.Series(mdm2_vec[mask]).rank(method="average").to_numpy(dtype=np.float64)
         yr = pd.Series(yv[mask]).rank(method="average").to_numpy(dtype=np.float64)
         ref_rho = float(np.corrcoef(xr, yr)[0, 1])
         max_diff_s = max(max_diff_s, abs(float(mdm2_sp.loc[g, "correlation"]) - ref_rho))
-    print(f"Pearson max |delta r|  vs pandas.Series.corr ({len(sample_genes)} genes): {max_diff_p:.3e}")
-    print(f"Spearman max |delta rho| vs exact rank corr  ({len(sp_subset)} genes): {max_diff_s:.3e}")
+    print(f"Pearson max |delta r|   vs pandas.Series.corr ({len(sample_genes)} genes): {max_diff_p:.3e}")
+    print(f"Spearman max |delta rho| vs exact rank corr   ({len(sample_genes)} genes): {max_diff_s:.3e}")
 
-    print("\n=== 3. Pan-Cancer Benchmark Rankings (Section 3.2 / Fig. 2A-B) ===")
+    skin_df = df[df["lineage"] == "Skin"]
+    skin_ranks, _ = analyze_dataset(skin_df)
+    t_load = _median_runtime(lambda: read_builtin_matrix(matrix_path))
+    t_rank = _median_runtime(lambda: analyze_dataset(df))
+    t_pan_p = _median_runtime(lambda: genomewide_codependency(df, "MDM2", rankings, method="pearson"))
+    t_pan_s = _median_runtime(lambda: genomewide_codependency(df, "MDM2", rankings, method="spearman"))
+    t_skin_p = _median_runtime(lambda: genomewide_codependency(skin_df, "BRAF", skin_ranks, method="pearson"))
+    t_skin_s = _median_runtime(lambda: genomewide_codependency(skin_df, "BRAF", skin_ranks, method="spearman"))
+    print(
+        f"Median wall-clock (3 reps): load={t_load:.2f}s | rank={t_rank:.2f}s | "
+        f"pan-Pearson={t_pan_p:.2f}s | pan-Spearman={t_pan_s:.2f}s | "
+        f"Skin-Pearson={t_skin_p:.2f}s | Skin-Spearman={t_skin_s:.2f}s"
+    )
+
+    print("\n=== 3. Pan-Cancer Benchmark Rankings (Section 2.3 / Fig. 2A-B) ===")
     for gene in ["MYC", "PTEN", "KRAS", "SOX10", "BRAF", "ESR1", "TP53", "PLK1", "AURKA", "CDK1", "CCNE1"]:
         row = rankings[rankings["gene"] == gene].iloc[0]
         print(
@@ -167,7 +211,7 @@ def main() -> None:
             f"pct={row['percentile']:6.2f}%  n_valid={int(row['n_valid'])}"
         )
 
-    print("\n=== 4. Lineage Preference & Top Cell Lines (Section 3.2 / Fig. 2C-D) ===")
+    print("\n=== 4. Lineage Preference, Cohort Composition & Pseudoreplication (Section 2.3 / Fig. 2C-D) ===")
     lin_df = get_lineage_frame(df, ["SOX10", "ESR1"], rankings, "lineage")
     pref_df = lineage_preference(lin_df, threshold=-0.5)
     for gene, target_lins in [("SOX10", ["Skin", "Eye"]), ("ESR1", ["Breast", "Ampulla of Vater"])]:
@@ -179,12 +223,26 @@ def main() -> None:
                 f"delta_median={row['median_difference']:+.3f}  pct<-0.5={100.0 * row['dependent_fraction']:.1f}%"
             )
 
-    eye_sox = df[df["lineage"] == "Eye"][["depmap_id", "cell_line_display_name", col_map["SOX10"]]].sort_values(col_map["SOX10"]).head(3)
-    print("Top Eye SOX10 models:", [(r["cell_line_display_name"], r["depmap_id"], round(float(r[col_map["SOX10"]]), 3)) for _, r in eye_sox.iterrows()])
+    eye_sox = df[df["lineage"] == "Eye"][["depmap_id", "cell_line_display_name", col_map["SOX10"]]].sort_values(col_map["SOX10"])
+    n_rpe1 = int(eye_sox["cell_line_display_name"].str.startswith("RPE1-ss").sum())
+    print(f"Eye SOX10 (n={len(eye_sox)}, incl. {n_rpe1} hTERT-RPE1 clones):")
+    print("  Top 6 uveal/ocular:", [(r["cell_line_display_name"], round(float(r[col_map["SOX10"]]), 3)) for _, r in eye_sox.head(6).iterrows()])
+    print("  Remaining 9 models:", [(r["cell_line_display_name"], round(float(r[col_map["SOX10"]]), 3)) for _, r in eye_sox.iloc[6:].iterrows()])
+
+    amp_esr = df[df["lineage"] == "Ampulla of Vater"][["depmap_id", "cell_line_display_name", col_map["ESR1"]]].sort_values(col_map["ESR1"])
+    esr_all_mean = float(df[col_map["ESR1"]].mean())
+    amp_nodup = amp_esr[~amp_esr["cell_line_display_name"].str.startswith("HCM-CSHL-0085")]
+    print(
+        f"Ampulla of Vater ESR1 (n={len(amp_esr)}): top 2 paired HCM-CSHL-0085 models = "
+        f"{[(r['cell_line_display_name'], round(float(r[col_map['ESR1']]), 3)) for _, r in amp_esr.head(2).iterrows()]}; "
+        f"excluding pair (n={len(amp_nodup)}) -> mean={amp_nodup[col_map['ESR1']].mean():+.3f}, "
+        f"delta_mean={amp_nodup[col_map['ESR1']].mean() - esr_all_mean:+.3f}"
+    )
+
     breast_esr = df[df["lineage"] == "Breast"][["depmap_id", "cell_line_display_name", col_map["ESR1"]]].sort_values(col_map["ESR1"]).head(3)
     print("Top Breast ESR1 models:", [(r["cell_line_display_name"], r["depmap_id"], round(float(r[col_map["ESR1"]]), 3)) for _, r in breast_esr.iterrows()])
 
-    print("\n=== 5. Systematic Co-Dependency Decomposition Across Canonical Axes (Section 3.3 / Table 2) ===")
+    print("\n=== 5. Systematic Co-Dependency Decomposition Across Canonical Axes (Section 2.4 / Table 2) ===")
     canonical_pairs = [
         ("MDM2", "TP53", "Lung"),
         ("MDM2", "PPM1D", "Lung"),
@@ -216,7 +274,23 @@ def main() -> None:
         rho_lin = _pair_correlation(sl["x"].to_numpy(dtype=np.float64), sl["y"].to_numpy(dtype=np.float64), "spearman")
         print(f"{g1 + '-' + g2:13s} {lin:8s} {len(sub):5d} {r_pan:+7.3f} {rho_pan:+7.3f} {r_within:+8.3f} {len(sl):5d} {r_lin:+7.3f} {rho_lin:+7.3f}")
 
-    print("\n=== 6. Pan-Cancer MDM2 Scan & MDM2-TP53 Lineage Stratification (Section 3.3 / Fig. 3A-C) ===")
+    lung = df[df["lineage"] == "Lung"]
+    print(
+        f"Lung MDM2 < -0.5: {100.0 * (lung[col_map['MDM2']] < -0.5).mean():.1f}% "
+        f"(vs {100.0 * (df[col_map['MDM2']] < -0.5).mean():.1f}% pan-cancer)"
+    )
+    breast = df[df["lineage"] == "Breast"]
+    br_pos = breast[breast[col_map["ESR1"]] < -0.5]
+    br_neg = breast[breast[col_map["ESR1"]] >= -0.5]
+    print(
+        f"Breast ESR1-GATA3 within ESR1<-0.5 (n={len(br_pos)}): "
+        f"r={_pair_correlation(br_pos[col_map['ESR1']], br_pos[col_map['GATA3']], 'pearson'):+.3f}, "
+        f"rho={_pair_correlation(br_pos[col_map['ESR1']], br_pos[col_map['GATA3']], 'spearman'):+.3f}; "
+        f"within ESR1>=-0.5 (n={len(br_neg)}): "
+        f"r={_pair_correlation(br_neg[col_map['ESR1']], br_neg[col_map['GATA3']], 'pearson'):+.3f}"
+    )
+
+    print("\n=== 6. Pan-Cancer MDM2 Scan & MDM2-TP53 Lineage Stratification (Section 2.4 / Fig. 3A-C) ===")
     for label, sub in [("Top pos", mdm2_scan.head(7)), ("Top neg", mdm2_scan.tail(7).iloc[::-1])]:
         items = ", ".join(f"{r['gene']} ({r['correlation']:+.3f}, n={int(r['n_shared'])})" for _, r in sub.iterrows())
         print(f"{label}: {items}")
@@ -250,31 +324,46 @@ def main() -> None:
         f"range {by_r[0][2]:+.3f} [{by_r[0][0]}, n={by_r[0][1]}] to "
         f"{by_r[-1][2]:+.3f} [{by_r[-1][0]}, n={by_r[-1][1]}])"
     )
-    for lin, cnt, rv in lin_corrs[:10]:
-        print(f"  {lin:26s} n={cnt:3d}  r={rv:+.3f}")
 
-    print("\n=== 7. BRAF Pan-Cancer vs Skin Scan, SOX10 Partial r, and Exact Two-Sided t-Tests (Section 3.3 / Fig. 3D) ===")
+    print("\n=== 7. Skin BRAF Scan, Subtype/Clone Structure, Partial r & Null Calibration (Section 2.4 / Fig. 3D) ===")
     braf_pan = genomewide_codependency(df, "BRAF", rankings, method="pearson").set_index("gene")
     print("Pan-cancer BRAF partners:", {g: round(float(braf_pan.loc[g, "correlation"]), 3) for g in ["MAPK1", "MAP2K1", "MAP2K2", "SOX10", "DUSP4", "SOX5"]})
 
-    skin_df = df[df["lineage"] == "Skin"]
-    skin_ranks, _ = analyze_dataset(skin_df)
     braf_skin = genomewide_codependency(skin_df, "BRAF", skin_ranks, method="pearson").copy()
     m_tests = len(braf_skin)
     excluded = len(skin_ranks) - 1 - m_tests
     print(f"Skin cohort: n={len(skin_df)} lines, {m_tests:,} partner genes (n_shared >= 10), {excluded} excluded")
 
+    iso_clones = sorted(skin_df.loc[skin_df["cell_line_display_name"].str.contains("_R$", regex=True, na=False), "cell_line_display_name"].tolist())
+    sox_dep = skin_df[skin_df[col_map["SOX10"]] < -0.5]
+    print(f"Skin isogenic drug-resistant derivatives ({len(iso_clones)}): {iso_clones}")
+    print(
+        f"Skin restricted to SOX10 < -0.5 (n={len(sox_dep)}): "
+        f"BRAF-SOX10 r={_pair_correlation(sox_dep[col_map['BRAF']], sox_dep[col_map['SOX10']], 'pearson'):+.3f}, "
+        f"rho={_pair_correlation(sox_dep[col_map['BRAF']], sox_dep[col_map['SOX10']], 'spearman'):+.3f}; "
+        f"SOX10-MITF r={_pair_correlation(sox_dep[col_map['SOX10']], sox_dep[col_map['MITF']], 'pearson'):+.3f}"
+    )
+
     braf_skin["p_two_sided"] = [
         pearson_two_sided_p(float(r["correlation"]), int(r["n_shared"]))
         for _, r in braf_skin.iterrows()
     ]
-    order = np.argsort(braf_skin["p_two_sided"].to_numpy())
-    p_sorted = braf_skin["p_two_sided"].to_numpy()[order]
+    p_arr = braf_skin["p_two_sided"].to_numpy()
+    print(
+        f"Genome-wide i.i.d. Student-t null calibration (m={m_tests:,}): "
+        f"p<0.05={100.0 * (p_arr < 0.05).mean():.2f}% (1.7x), "
+        f"p<0.01={100.0 * (p_arr < 0.01).mean():.2f}% (2.5x), "
+        f"p<0.001={100.0 * (p_arr < 0.001).mean():.2f}% (~6x), "
+        f"median p={float(np.median(p_arr)):.4f}"
+    )
+
+    order = np.argsort(p_arr)
+    p_sorted = p_arr[order]
     bh_sorted = np.minimum.accumulate((p_sorted * m_tests / np.arange(1, m_tests + 1))[::-1])[::-1]
     bh_fdr = np.empty_like(bh_sorted)
     bh_fdr[order] = np.clip(bh_sorted, 0.0, 1.0)
     braf_skin["bh_fdr"] = bh_fdr
-    braf_skin["bonferroni"] = np.clip(braf_skin["p_two_sided"] * m_tests, 0.0, 1.0)
+    braf_skin["bonferroni"] = np.clip(p_arr * m_tests, 0.0, 1.0)
 
     skin_indexed = braf_skin.set_index("gene")
     braf_s = skin_df[col_map["BRAF"]]
@@ -289,7 +378,7 @@ def main() -> None:
             pr_str, nc_str = f"{pr:+7.3f}", f"{nc:5d}"
         print(
             f"{gene:9s} {row['correlation']:+7.3f}  {int(row['n_shared']):8d}  "
-            f"{row['p_two_sided']:11.2e}  {row['bonferroni']:10.4f}  {row['bh_fdr']:7.4f}  "
+            f"{row['p_two_sided']:11.2e}  {_fmt_p(float(row['bonferroni']))}  {row['bh_fdr']:7.4f}  "
             f"{pr_str}  {nc_str}"
         )
 

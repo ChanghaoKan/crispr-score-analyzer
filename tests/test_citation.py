@@ -1,10 +1,12 @@
-"""The current app cites the 1.2.0 Zenodo deposit, not the April 2026 snapshot."""
+"""The current app cites the 1.3.0 release and stays synced with the package version."""
 
 import ast
 from pathlib import Path
 
+import crispr_score_analyzer as csa
 
-def test_citation_uses_the_1_2_0_zenodo_deposit():
+
+def test_citation_uses_current_release_and_syncs_package_version():
     names = {"build_citations"}
     constants = {
         "TOOL_VERSION", "TOOL_RELEASED", "TOOL_AUTHORS", "TOOL_YEAR", "DATA_VERSION",
@@ -20,12 +22,14 @@ def test_citation_uses_the_1_2_0_zenodo_deposit():
                          for target in node.targets))]
     namespace = {}
     exec(compile(ast.Module(body=nodes, type_ignores=[]), "app.py", "exec"), namespace)
+    assert namespace["TOOL_VERSION"] == csa.__version__ == "1.3.0"
+    assert namespace["ZENODO_VERSION"] == csa.__version__
     current, previous, bibtex = namespace["build_citations"]()
-    assert current.startswith("Kan, C. (2026). CRISPR Score Analyzer (1.2.0)")
-    assert "10.5281/zenodo.24458535" in current
+    assert current.startswith("Kan, C. (2026). CRISPR Score Analyzer (1.3.0)")
+    assert namespace["ZENODO_VERSION_DOI"] in current
     assert "1.0.0" in previous
     assert "10.5281/zenodo.19607603" in previous
-    assert "version = {1.2.0}" in bibtex
-    assert "10.5281/zenodo.24458535" in bibtex
+    assert "version = {1.3.0}" in bibtex
+    assert namespace["ZENODO_VERSION_DOI"] in bibtex
     assert "19607603" not in bibtex
     assert "24424595" not in bibtex

@@ -186,6 +186,7 @@ def test_preference_top_k_and_heatmap_highlight_active_cohort(plot_helpers):
     assert heatmap is not None
     assert heatmap.data[0].type == 'heatmap'
     assert '★ Type07' in list(heatmap.data[0].y)
+    assert 'Median difference' in heatmap.data[0].hovertemplate
 
 
 def test_correlation_heatmap_and_boxplot_modes(plot_helpers):

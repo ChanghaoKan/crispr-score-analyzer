@@ -257,7 +257,10 @@ def _cmd_codep(args: argparse.Namespace) -> int:
         print(f"Unmatched genes ({len(missing)}): {', '.join(missing)}", file=sys.stderr)
     if len(matched) < 2:
         raise ValueError("Provide at least 2 matched genes for --genes matrix mode (or use --query for a single gene).")
-    corr, counts = gene_correlation_matrix(df_scope, matched, rankings, method=args.method)
+    corr_kwargs = {"method": args.method}
+    if args.min_shared is not None:
+        corr_kwargs["min_shared"] = args.min_shared
+    corr, counts = gene_correlation_matrix(df_scope, matched, rankings, **corr_kwargs)
     print(corr.round(4).to_string())
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -329,7 +332,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_codep.add_argument("-i", "--input", type=Path, default=None, help="Score matrix (.csv or .npz).")
     group = p_codep.add_mutually_exclusive_group(required=True)
     group.add_argument("-q", "--query", type=str, default=None, help="Single query gene for genome-wide scan.")
-    group.add_argument("-g", "--genes", type=str, default=None, help="2-25 genes for pairwise correlation matrix.")
+    group.add_argument("-g", "--genes", type=str, default=None, help="2+ genes for pairwise correlation matrix.")
     group.add_argument("--genes-file", type=Path, default=None, help="Path to gene list for pairwise matrix.")
     p_codep.add_argument("-m", "--method", choices=("pearson", "spearman"), default="pearson")
     p_codep.add_argument("--cohort", action="append", default=None, help="Filter to cancer lineage (repeatable).")

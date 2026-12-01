@@ -1,5 +1,5 @@
 {
-  "title": "CRISPR Score Analyzer: an interactive, cohort-scoped browser platform for DepMap gene essentiality and co-dependency analysis",
+  "title": "CRISPR Score Analyzer: cohort-scoped Python library, CLI, and interactive browser platform for DepMap gene essentiality and co-dependency analysis",
   "upload_type": "software",
   "license": "MIT",
   "creators": [

@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite version 1.2.0 (10.5281/zenodo.24458535). The concept DOI (10.5281/zenodo.19607602) resolves to that version. Record DepMap Public 26Q3 with an analysis from the current app."
-title: "CRISPR Score Analyzer: an interactive, cohort-scoped browser platform for DepMap gene essentiality and co-dependency analysis"
+message: "If you use this software, please cite CRISPR Score Analyzer 1.3.0 via its Zenodo concept DOI (10.5281/zenodo.19607602, resolving to the latest release). Record DepMap Public 26Q3 with an analysis from the current app."
+title: "CRISPR Score Analyzer: cohort-scoped Python library, CLI, and interactive browser platform for DepMap gene essentiality and co-dependency analysis"
 authors:
   - family-names: Kan
     given-names: Changhao
@@ -8,11 +8,11 @@ authors:
     orcid: "https://orcid.org/0009-0000-4014-5923"
 identifiers:
   - type: doi
+    value: 10.5281/zenodo.19607602
+    description: "Concept DOI resolving to the latest release (CRISPR Score Analyzer 1.3.0, MIT)."
+  - type: doi
     value: 10.5281/zenodo.24458535
     description: "Version DOI for CRISPR Score Analyzer 1.2.0, deposited 2026-11-23. MIT."
-  - type: doi
-    value: 10.5281/zenodo.19607602
-    description: "Concept DOI. It resolves to version 1.2.0."
   - type: doi
     value: 10.5281/zenodo.24424595
     description: "Version DOI for CRISPR Score Analyzer 1.1.0, deposited 2026-11-21. MIT."
@@ -21,8 +21,8 @@ identifiers:
     description: "Version DOI for the 1.0.0 deposit (2026-04-16). Its Zenodo license is CC-BY-4.0."
 repository-code: "https://github.com/ChanghaoKan/crispr-score-analyzer"
 url: "https://crispr-score-analyzer-szbl-denglab.streamlit.app/"
-version: "1.2.0"
-date-released: "2026-11-23"
+version: "1.3.0"
+date-released: "2026-12-01"
 license: MIT
 keywords:
   - CRISPR
@@ -33,17 +33,17 @@ keywords:
   - bioinformatics
 preferred-citation:
   type: software
-  title: "CRISPR Score Analyzer: an interactive, cohort-scoped browser platform for DepMap gene essentiality and co-dependency analysis"
+  title: "CRISPR Score Analyzer: cohort-scoped Python library, CLI, and interactive browser platform for DepMap gene essentiality and co-dependency analysis"
   authors:
     - family-names: Kan
       given-names: Changhao
       affiliation: "Institute of Molecular Physiology, Shenzhen Bay Laboratory"
       orcid: "https://orcid.org/0009-0000-4014-5923"
   year: 2026
-  date-released: "2026-11-23"
-  version: "1.2.0"
-  doi: "10.5281/zenodo.24458535"
-  url: "https://doi.org/10.5281/zenodo.24458535"
+  date-released: "2026-12-01"
+  version: "1.3.0"
+  doi: "10.5281/zenodo.19607602"
+  url: "https://doi.org/10.5281/zenodo.19607602"
   license: MIT
 references:
   - type: article

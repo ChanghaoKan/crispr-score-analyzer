@@ -312,6 +312,20 @@ class NumericMatrixTests(unittest.TestCase):
         self.assertLess(float(corr.loc["MYC", "PTEN"]), -0.98)
         self.assertEqual(int(counts.loc["MYC", "MAX"]), 4)
 
+    def test_gene_correlation_matrix_enforces_min_shared_guard(self):
+        df = pd.DataFrame({
+            "ModelID": ["ACH-1", "ACH-2", "ACH-3", "ACH-4"],
+            "MYC (4609)": [-2.0, -1.0, 0.0, 1.0],
+            "SPARSE (999)": [-1.8, -0.9, np.nan, np.nan],
+        })
+        ranks, _ = analyze_dataset(df)
+        corr_default, counts = gene_correlation_matrix(df, ["MYC", "SPARSE"], ranks, method="pearson")
+        self.assertEqual(int(counts.loc["MYC", "SPARSE"]), 2)
+        self.assertTrue(np.isnan(corr_default.loc["MYC", "SPARSE"]))
+        self.assertEqual(float(corr_default.loc["MYC", "MYC"]), 1.0)
+        corr_relaxed, _ = gene_correlation_matrix(df, ["MYC", "SPARSE"], ranks, method="pearson", min_shared=2)
+        self.assertAlmostEqual(float(corr_relaxed.loc["MYC", "SPARSE"]), 1.0, places=6)
+
     def test_bundle_includes_lineage_preference_csv_when_present_in_metadata(self):
         df = pd.DataFrame({
             "ModelID": ["ACH-1", "ACH-2"],
